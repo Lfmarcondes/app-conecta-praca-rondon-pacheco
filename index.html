@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Conecta Praça Rondon Pacheco - Gestão Comunitária</title>
+
+    <!-- LIBS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;700;800;900&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            /* PALETA INSTITUCIONAL */
+            --amarelo: #FFD54F; 
+            --ciano:   #00ACC1; 
+            --coral:   #FF6F61; 
+            --laranja: #FF8A25;
+            
+            /* UI CLEAN */
+            --bg-body: #F0F2F5;
+            --bg-card: #FFFFFF;
+            --text-main: #1A202C;
+            --text-sec: #718096;
+            --border: #E2E8F0;
+            
+            /* SHADOWS & RADIUS */
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --radius: 12px;
+
+            /* STATUS COLORS */
+            --success: #38A169; --danger: #E53E3E; --warning: #DD6B20; --info: #3182CE;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { font-family: 'Nunito', sans-serif; background-color: var(--bg-body); color: var(--text-main); overflow-x: hidden; line-height: 1.5; padding-bottom: 90px; }
+        h1, h2, h3, h4, button, .brand-font { font-family: 'Montserrat', sans-serif; }
+
+        /* HEADER */
+        .app-header { background: white; padding: 1.5rem 1rem; text-align: center; box-shadow: var(--shadow-sm); margin-bottom: 1.5rem; position: relative; z-index: 50; }
+        .app-header h1 { font-size: 1.6rem; color: var(--text-main); margin-bottom: 0.2rem; }
+        .app-header p { font-size: 0.85rem; color: var(--text-sec); }
+        .refresh-btn { position: absolute; top: 20px; right: 20px; background: var(--bg-body); border: none; padding: 10px; border-radius: 50%; cursor: pointer; font-size: 1.2rem; transition: 0.2s; box-shadow: var(--shadow-sm); }
+        .refresh-btn:hover { background: #e2e8f0; transform: rotate(180deg); }
+        .refresh-btn:active { transform: scale(0.9); }
+
+        /* CONTAINER & GRID */
+        .container { max-width: 1000px; margin: 0 auto; padding: 0 1rem; }
+        .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1.5rem; }
+        .hidden { display: none !important; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* CARDS */
+        .card { 
+            background: var(--bg-card); border-radius: var(--radius); padding: 1.5rem; 
+            box-shadow: var(--shadow-md); border: 1px solid var(--border); position: relative;
+        }
+        
+        /* TYPOGRAPHY */
+        h2 { font-size: 1.2rem; font-weight: 700; margin-bottom: 1rem; color: var(--text-main); display: flex; align-items: center; justify-content: space-between; }
+        .text-sm { font-size: 0.85rem; color: var(--text-sec); }
+
+        /* NAVIGATION */
+        nav { 
+            background: white; padding: 0.8rem; border-radius: 50px; 
+            display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap;
+            box-shadow: var(--shadow-md); margin: -30px auto 2rem; width: fit-content; position: relative; z-index: 40;
+        }
+        nav a { text-decoration: none; color: var(--text-sec); font-weight: 600; font-size: 0.85rem; padding: 0.6rem 1.2rem; border-radius: 25px; transition: 0.2s; white-space: nowrap; }
+        nav a.active { background: var(--ciano); color: white; font-weight: 700; box-shadow: 0 2px 5px rgba(0,172,193,0.3); }
+        nav a:hover:not(.active) { background: var(--bg-body); color: var(--ciano); }
+
+        /* BUTTONS */
+        .button {
+            border: none; padding: 0.75rem 1.25rem; border-radius: 10px; font-weight: 700; cursor: pointer; transition: 0.2s; 
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-size: 0.9rem; text-decoration: none;
+        }
+        .button:hover { filter: brightness(0.95); transform: translateY(-1px); }
+        .button:active { transform: translateY(1px); }
+        .button:disabled { background: var(--border); color: var(--text-sec); cursor: not-allowed; transform: none; opacity: 0.7; }
+        .button.primary { background: var(--ciano); color: white; }
+        .button.accent { background: var(--coral); color: white; }
+        .button.success { background: var(--success); color: white; }
+        .button.danger { background: var(--danger); color: white; }
+        .button.ghost { background: transparent; border: 1px solid var(--border); color: var(--text-sec); }
+        .button-full { width: 100%; }
+
+        /* FORMS */
+        input, select, textarea { width: 100%; padding: 0.8rem; border: 1px solid var(--border); border-radius: 8px; margin-top: 5px; margin-bottom: 15px; font-family: inherit; background: #fff; font-size: 16px; /* Avoid iOS zoom */ }
+        input:focus, select:focus, textarea:focus { border-color: var(--ciano); outline: none; box-shadow: 0 0 0 3px rgba(0, 172, 193, 0.1); }
+        label { font-weight: 700; font-size: 0.8rem; color: var(--text-main); text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* MAP */
+        #map-container { border-radius: var(--radius); overflow: hidden; border: 1px solid var(--border); height: 350px; position: relative; background: #eee; }
+        #mapa { height: 100%; width: 100%; z-index: 1; }
+        .map-toggles { position: absolute; top: 10px; right: 10px; background: rgba(255,255,255,0.95); padding: 10px; border-radius: 8px; z-index: 400; box-shadow: var(--shadow-md); font-size: 0.8rem; backdrop-filter: blur(4px); }
+        .map-toggles label { display: block; margin-bottom: 5px; cursor: pointer; }
+
+        /* BADGES & FLASH */
+        .badge { padding: 4px 10px; border-radius: 20px; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+        .bg-green { background: #C6F6D5; color: #22543D; } 
+        .bg-blue { background: #BEE3F8; color: #2A4365; } 
+        .bg-orange { background: #FEEBC8; color: #7B341E; } 
+        .bg-red { background: #FED7D7; color: #822727; }
+        
+        .flash-card { border: 2px solid var(--coral); background: #FFF5F5; animation: pulse 2s infinite; }
+        @keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(255, 111, 97, 0.4); } 70% { box-shadow: 0 0 0 10px rgba(255, 111, 97, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 111, 97, 0); } }
+        .flash-tag { background: var(--coral); color: white; font-size: 0.7rem; font-weight: bold; padding: 4px 10px; border-radius: 4px; display: inline-block; margin-bottom: 8px; }
+
+        /* MODAL */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 3000; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(3px); }
+        .modal-content { background: white; padding: 2rem; border-radius: var(--radius); width: 95%; max-width: 500px; max-height: 90vh; overflow-y: auto; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25); animation: modalUp 0.3s cubic-bezier(0.16, 1, 0.3, 1); position: relative; }
+        @keyframes modalUp { from { transform: translateY(40px) scale(0.95); opacity: 0; } to { transform: translateY(0) scale(1); opacity: 1; } }
+        .close-modal-x { position: absolute; top: 15px; right: 15px; background: #F7FAFC; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-sec); width: 32px; height: 32px; border-radius: 50%; line-height: 1; display:flex; align-items:center; justify-content:center; }
+        .close-modal-x:hover { background: #E2E8F0; color: var(--danger); }
+
+        /* AR VIEW */
+        #ar-view { position: fixed; inset: 0; background: black; z-index: 5000; display: none; background-image: url('https://images.unsplash.com/photo-1596464716127-f9a8625579c3?q=80&w=1200'); background-size: cover; background-position: center; }
+        .ar-pin { position: absolute; background: white; padding: 8px 16px; border-radius: 8px; transform: translate(-50%, -50%); text-align: center; cursor: pointer; border-bottom: 4px solid var(--ciano); box-shadow: 0 4px 6px rgba(0,0,0,0.3); font-weight: bold; font-size: 0.9rem; animation: float 3s ease-in-out infinite; }
+        @keyframes float { 0% { transform: translate(-50%, -50%) translateY(0px); } 50% { transform: translate(-50%, -50%) translateY(-10px); } 100% { transform: translate(-50%, -50%) translateY(0px); } }
+
+        /* TOAST & PUSH */
+        #toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%) translateY(150px); background: #2D3748; color: white; padding: 14px 28px; border-radius: 50px; z-index: 10000; transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); font-weight: 600; box-shadow: 0 10px 15px rgba(0,0,0,0.2); white-space: nowrap; }
+        #toast.visible { transform: translateX(-50%) translateY(0); }
+        
+        .push { position: fixed; top: -150px; left: 50%; transform: translateX(-50%); width: 92%; max-width: 400px; background: white; border-left: 6px solid var(--coral); border-radius: 8px; padding: 15px; z-index: 9999; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); display: flex; gap: 15px; transition: top 0.5s cubic-bezier(0.34, 1.56, 0.64, 1); cursor: pointer; align-items: center; }
+        .push.active { top: 20px; }
+        
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-top: 10px; }
+        th, td { padding: 0.8rem; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-sec); font-size: 0.75rem; text-transform: uppercase; font-weight: 700; background: #F7FAFC; }
+        tr:last-child td { border-bottom: none; }
+    </style>
+</head>
+<body>
+
+    <!-- HEADER -->
+    <header class="app-header">
+        <h1>Conecta <span>Praça Rondon Pacheco</span></h1>
+        <p id="welcome-msg">Gestão Comunitária Inteligente</p>
+        <button class="refresh-btn" onclick="softReload()" title="Sincronizar Dados">🔄</button>
+    </header>
+
+    <!-- NOTIFICAÇÃO GPS / PUSH -->
+    <div id="push" class="push">
+        <div style="font-size:2.5rem;">⚡</div>
+        <div>
+            <h4 style="margin:0; color: var(--coral);">Oportunidade Local!</h4>
+            <p style="margin:0; font-size:0.85rem; color:var(--text-sec);">Você passou perto do Café. Toque para ver.</p>
+        </div>
+    </div>
+
+    <!-- TELA LOGIN -->
+    <div id="login-view" style="min-height:70vh; display:flex; align-items:center; justify-content:center; padding: 20px;">
+        <div class="card fade-in" style="max-width:400px; width:100%; text-align:center;">
+            <div style="font-size:3.5rem; margin-bottom:15px;">🏙️</div>
+            <h2 style="justify-content:center; margin-bottom:0.5rem;">Bem-vindo</h2>
+            <p style="color:var(--text-sec); margin-bottom:25px; line-height:1.4;">Plataforma de colaboração entre cidadãos, governo e comércio local.</p>
+            
+            <input type="text" id="login-id" placeholder="Digite seu ID (ex: 123)" style="text-align:center; font-size:1.1rem; padding:1rem;">
+            <button id="login-btn" class="button primary button-full" style="padding:1rem;">Entrar na Comunidade</button>
+            
+            <div style="margin-top:30px; text-align:left; font-size:0.85rem; color:var(--text-sec); background:#f7fafc; padding:15px; border-radius:8px; border:1px solid var(--border);">
+                <p style="margin-bottom:5px;">🔐 <b>Acesso Rápido (Demo):</b></p>
+                <p>👤 <b>123</b>: Cidadão (Luiz)</p>
+                <p>🏛️ <b>admin</b>: Prefeitura (Gestor)</p>
+                <p>☕ <b>cafe</b>: Comércio Local</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- APP CONTAINER -->
+    <div id="app-view" class="hidden">
+        <nav id="app-nav"></nav>
+        <main class="container" id="app-main-content"></main>
+    </div>
+
+    <!-- MODAL GLOBAL -->
+    <div id="modal" class="modal-overlay hidden">
+        <div class="modal-content">
+            <button class="close-modal-x" data-action="close-modal">×</button>
+            <div id="modal-content-area"></div>
+        </div>
+    </div>
+    
+    <!-- AR VIEW -->
+    <div id="ar-view">
+        <div style="position:absolute; top:20px; right:20px; z-index:5001;">
+            <button class="button" style="background:white; color:black;" onclick="toggleAR(false)">❌ Fechar Câmera</button>
+        </div>
+        <div class="ar-pin" style="top:40%; left:30%;" onclick="showToast('Protocolo #992: Reparo em Andamento')">🚧 Buraco na Via</div>
+        <div class="ar-pin" style="top:55%; left:75%; border-color:var(--amarelo);" onclick="showToast('Evento Cultural: Feira de Livros')">📚 Feira Hoje</div>
+        <div style="position:absolute; bottom:30px; width:100%; text-align:center; color:white; font-weight:bold; text-shadow:0 2px 4px rgba(0,0,0,0.8);">
+            Aponte para a praça para ver informações
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast">Notificação</div>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+
+    // =================================================================================
+    // 1. STATE & DATABASE (Lógica Sênior: Persistência & Sincronização)
+    // =================================================================================
+    const AppDB = {
+        _state: {},
+        // Inicializa ou Recarrega do Storage garantindo integridade
+        load: function() {
+            const defaultState = {
+                users: [
+                    { id: 'admin', role: 'ADMIN', name: 'Gestor Municipal' },
+                    { id: '123', role: 'CITIZEN', points: 50, rank: 'Cidadão Engajado', name: 'Luiz Filipe' },
+                    { id: 'cafe', role: 'BUSINESS', businessName: 'Café da Praça', name: 'Café da Praça' }
+                ],
+                communityEvents: [
+                    { id: 'evt_1', title: 'Yoga na Praça', date: new Date().toISOString(), location: 'Gramado Central', desc: 'Traga seu tapete!', status: 'approved', createdBy: 'admin', image: '' }
+                ],
+                protocols: [
+                    { id: 'prt_1', type: 'Iluminação', desc: 'Poste apagado perto do chafariz', status: 'Análise', createdBy: '123', date: new Date().toISOString() }
+                ],
+                offers: [
+                    { id: 'off_1', business: 'Café da Praça', desc: '10% OFF no Capuccino', pp_cost: 20, status: 'approved', createdBy: 'cafe', isFlash: false }
+                ],
+                pointsHistory: []
+            };
+            
+            // Tenta carregar do localStorage, se falhar ou não existir, usa default
+            for (const key in defaultState) {
+                try {
+                    const stored = localStorage.getItem('cp_final_' + key);
+                    this._state[key] = stored ? JSON.parse(stored) : defaultState[key];
+                } catch(e) { 
+                    console.error("Erro storage", e);
+                    this._state[key] = defaultState[key]; 
+                }
+            }
+        },
+        save: function() {
+            try {
+                for (const key in this._state) { 
+                    localStorage.setItem('cp_final_' + key, JSON.stringify(this._state[key])); 
+                }
+            } catch(e) {
+                alert("Armazenamento cheio. Algumas ações não foram salvas.");
+            }
+        },
+        // Helpers de CRUD
+        get: (col, id=null) => id ? AppDB._state[col].find(i=>i.id===id) : AppDB._state[col],
+        
+        add: function(col, item) {
+            // Recarrega antes de adicionar para não sobrescrever dados de outras sessões
+            this.load(); 
+            item.id = `${col.slice(0,3)}_${Date.now()}_${Math.floor(Math.random()*1000)}`;
+            this._state[col].push(item);
+            this.save();
+            return item;
+        },
+        
+        update: function(col, id, fields) {
+            this.load(); // Sincroniza antes de editar
+            const idx = this._state[col].findIndex(i => i.id === id);
+            if (idx > -1) {
+                this._state[col][idx] = { ...this._state[col][idx], ...fields };
+                this.save();
+                return true;
+            }
+            return false;
+        },
+        
+        // Lógica de Negócio: Gamificação
+        addPoints: function(uid, pts, reason) {
+            this.load();
+            const uIdx = this._state.users.findIndex(u => u.id === uid);
+            if(uIdx > -1) {
+                const u = this._state.users[uIdx];
+                u.points = (u.points || 0) + pts;
+                // Gamificação simples: sobe de rank
+                if(u.points > 100) u.rank = "Guardião da Praça";
+                
+                this._state.pointsHistory.push({ userId:uid, points:pts, reason, date:new Date().toISOString() });
+                this.save();
+                return true;
+            }
+            return false;
+        }
+    };
+
+    // Inicialização
+    AppDB.load();
+
+    // =================================================================================
+    // 2. CORE SYSTEM (Autenticação, Navegação e Eventos Globais)
+    // =================================================================================
+    let currentUser = null;
+    let currentView = 'home';
+    let mapInstance = null;
+    let mapLayerGroups = {};
+
+    // Sincronização entre abas (O "Single Bullet" para o problema do user)
+    window.addEventListener('storage', () => {
+        if(currentUser) {
+            AppDB.load();
+            render();
+            // Feedback visual sutil
+            const btn = document.querySelector('.refresh-btn');
+            if(btn) { btn.style.transform = 'rotate(360deg)'; setTimeout(()=>btn.style.transform='none', 500); }
+        }
+    });
+
+    // Função de Reload manual solicitada
+    window.softReload = () => {
+        const btn = document.querySelector('.refresh-btn');
+        btn.classList.add('fa-spin'); // se tivesse fontawesome, mas vamos usar css nativo
+        btn.style.transform = 'rotate(180deg)';
+        
+        setTimeout(() => {
+            AppDB.load(); // AQUI ESTÁ A CORREÇÃO PRINCIPAL: FORÇA LEITURA DO STORAGE
+            if(currentUser) {
+                // Atualiza o user atual com dados novos (pontos, etc)
+                const freshUser = AppDB.get('users', currentUser.id);
+                if(freshUser) currentUser = freshUser;
+                render();
+                showToast('Dados sincronizados com sucesso.');
+            }
+            btn.style.transform = 'none';
+        }, 300);
+    };
+
+    // Login Logic
+    const lgIn = document.getElementById('login-id');
+    const lgBtn = document.getElementById('login-btn');
+    
+    // Auto-login se pressionar Enter
+    lgIn.addEventListener('keypress', (e)=>{ if(e.key==='Enter') lgBtn.click(); });
+
+    lgBtn.addEventListener('click', () => {
+        AppDB.load(); // Garante dados frescos no login
+        const inputVal = lgIn.value.trim();
+        const u = AppDB._state.users.find(user => user.id === inputVal);
+        
+        if(u) {
+            currentUser = u;
+            document.getElementById('login-view').classList.add('hidden');
+            document.getElementById('app-view').classList.remove('hidden');
+            document.getElementById('welcome-msg').innerText = `Olá, ${u.name.split(' ')[0]} | ${u.role === 'ADMIN' ? 'Gestão' : (u.role === 'BUSINESS' ? 'Parceiro' : 'Cidadão')}`;
+            
+            // Roteamento inicial base
+            const roleMap = { 'ADMIN': 'admin_dashboard', 'BUSINESS': 'business_dashboard', 'CITIZEN': 'home' };
+            navigateTo(roleMap[u.role] || 'home');
+        } else {
+            showToast('ID não encontrado. Tente: 123');
+            lgIn.classList.add('shake'); setTimeout(()=>lgIn.classList.remove('shake'), 500);
+        }
+    });
+
+    // Global Action Handler (Delegation)
+    document.body.addEventListener('click', e => {
+        const t = e.target.closest('[data-action], [data-view]');
+        if(!t) {
+            if(e.target.classList.contains('modal-overlay')) closeModal();
+            return;
+        }
+        
+        const action = t.dataset.action;
+        const view = t.dataset.view;
+
+        if(view) { e.preventDefault(); navigateTo(view); }
+        
+        // Ações Gerais
+        if(action === 'logout') location.reload();
+        if(action === 'close-modal') closeModal();
+        if(action === 'toggle-ar') toggleAR(true);
+
+        // Ações Cidadão
+        if(action === 'check-in') { 
+            // Regra de Negócio: Apenas 1 check-in por "sessão" simulada (na vida real seria por dia)
+            if(t.disabled) return;
+            AppDB.addPoints(currentUser.id, 2, 'Check-in na Praça'); 
+            showToast('Check-in realizado! +2 Pontos'); 
+            t.disabled=true; t.innerText="✔ Check-in Feito";
+            render(); // Atualiza contador
+        }
+        if(action === 'sim-gps') simGPS();
+        if(action === 'open-report') openReportModal();
+        if(action === 'create-event') openCreateEventModal();
+        
+        // Ações de Conteúdo
+        if(action === 'open-event') showEventDetails(t.dataset.id);
+        
+        // Ações de Negócio/Resgate
+        if(action === 'redeem') {
+            const offerId = t.dataset.id;
+            const offer = AppDB.get('offers', offerId);
+            // Revalidar pontos antes de gastar
+            AppDB.load(); 
+            const freshUser = AppDB.get('users', currentUser.id);
+            
+            if(freshUser.points >= offer.pp_cost) {
+                // Transação Atômica Simulada
+                freshUser.points -= offer.pp_cost;
+                AppDB.update('users', currentUser.id, { points: freshUser.points });
+                currentUser.points = freshUser.points; // Atualiza local
+                
+                showModal('Resgate com Sucesso! 🎉', `
+                    <div style="text-align:center">
+                        <div style="background:#f0fff4; padding:20px; border-radius:10px; border:2px dashed var(--success); margin-bottom:15px;">
+                            <h3 style="color:var(--success); font-size:2rem; margin:0;">CP-${Math.floor(1000 + Math.random() * 9000)}</h3>
+                            <p class="text-sm">Apresente este código no caixa</p>
+                        </div>
+                        <p>Você usou <b>${offer.pp_cost} pontos</b>.</p>
+                        <br>
+                        <button class="button primary button-full" data-action="close-modal">Fechar</button>
+                    </div>
+                `);
+                render();
+            } else {
+                showToast(`Saldo insuficiente. Você tem ${freshUser.points} pts.`);
+            }
+        }
+
+        // Ações Admin/Gestão
+        if(action === 'manage-item') openAdminManager(t.dataset.col, t.dataset.id);
+        if(action === 'add-offer') openAddOfferModal();
+    });
+
+    // Form Submissions
+    document.body.addEventListener('submit', e => {
+        e.preventDefault();
+        const formId = e.target.id;
+        
+        if(formId === 'report-form') {
+            const type = document.getElementById('rep-type').value;
+            const desc = document.getElementById('rep-desc').value;
+            AppDB.add('protocols', { type, desc, status:'Análise', createdBy:currentUser.id, date:new Date().toISOString() });
+            closeModal();
+            showToast('Solicitação enviada para a Prefeitura!');
+            if(currentView === 'protocols') render();
+        }
+
+        if(formId === 'event-form') {
+            const title = document.getElementById('evt-title').value;
+            AppDB.add('communityEvents', { 
+                title, 
+                date: document.getElementById('evt-date').value, 
+                location: document.getElementById('evt-loc').value, 
+                desc: document.getElementById('evt-desc').value, 
+                image: document.getElementById('evt-img-hidden').value,
+                createdBy: currentUser.id, 
+                status: 'pending' // Regra: Eventos precisam de aprovação
+            });
+            closeModal();
+            showToast('Evento enviado para moderação.');
+            render();
+        }
+
+        if(formId === 'offer-form') {
+            AppDB.add('offers', { 
+                business: currentUser.businessName, 
+                desc: document.getElementById('off-desc').value, 
+                pp_cost: Number(document.getElementById('off-cost').value), 
+                status: 'approved', 
+                createdBy: currentUser.id 
+            });
+            closeModal();
+            showToast('Oferta publicada!');
+            render();
+        }
+
+        // Admin Actions (Aprovação/Rejeição)
+        if(formId === 'admin-action-form') {
+            const col = document.getElementById('adm-col').value;
+            const id = document.getElementById('adm-id').value;
+            const actionBtn = e.submitter;
+            const newStatus = actionBtn.value;
+            
+            AppDB.update(col, id, { status: newStatus });
+            
+            // Regra de Negócio: Bonificar Cidadão quando obra é concluída
+            if(col === 'protocols' && newStatus === 'Concluído') {
+                const item = AppDB.get(col, id);
+                AppDB.addPoints(item.createdBy, 15, 'Solicitação Atendida pela Prefeitura');
+                showToast('Status atualizado e Cidadão bonificado!');
+            } else {
+                showToast(`Status alterado para: ${newStatus}`);
+            }
+            
+            closeModal();
+            render();
+        }
+    });
+
+    // Image Upload Handler
+    window.handleImageUpload = (input) => {
+        if(input.files && input.files[0]) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                document.getElementById('evt-img-hidden').value = e.target.result;
+                // Preview
+                const p = document.createElement('img'); p.src=e.target.result; p.style.height='50px';
+                input.parentNode.appendChild(p);
+            };
+            reader.readAsDataURL(input.files[0]);
+        }
+    };
+
+    // =================================================================================
+    // 3. UI RENDERING & VIEWS
+    // =================================================================================
+    function navigateTo(view) {
+        currentView = view;
+        render();
+        window.scrollTo(0,0);
+    }
+
+    function closeModal() {
+        document.getElementById('modal').classList.add('hidden');
+    }
+
+    function render() {
+        const nav = document.getElementById('app-nav');
+        const main = document.getElementById('app-main-content');
+        
+        main.innerHTML = ''; 
+        main.className = 'container fade-in';
+        
+        // Render Nav based on Role
+        let navHTML = '';
+        if(currentUser.role === 'CITIZEN') {
+            navHTML = `
+                <a href="#" data-view="home" class="${currentView==='home'?'active':''}">Início</a>
+                <a href="#" data-view="events" class="${currentView==='events'?'active':''}">Agenda</a>
+                <a href="#" data-view="rewards" class="${currentView==='rewards'?'active':''}">Clube</a>
+                <a href="#" data-view="protocols" class="${currentView==='protocols'?'active':''}">Zeladoria</a>
+            `;
+        } else if(currentUser.role === 'ADMIN') {
+            navHTML = `
+                <a href="#" data-view="admin_dashboard" class="${currentView==='admin_dashboard'?'active':''}">Visão Geral</a>
+                <a href="#" data-view="admin_protocols" class="${currentView==='admin_protocols'?'active':''}">Obras</a>
+                <a href="#" data-view="admin_events" class="${currentView==='admin_events'?'active':''}">Eventos</a>
+            `;
+        } else {
+            navHTML = `<a href="#" class="active">Painel Comercial</a>`;
+        }
+        nav.innerHTML = navHTML + `<button data-action="logout" class="button ghost" style="margin-left:5px; border-radius:50%; padding:0.6rem;">🚪</button>`;
+
+        // Router
+        if(currentUser.role === 'CITIZEN') {
+            if(currentView==='home') renderCitizenHome(main);
+            if(currentView==='events') renderEventsList(main);
+            if(currentView==='rewards') renderRewardsList(main);
+            if(currentView==='protocols') renderProtocolsList(main);
+        } else if(currentUser.role === 'ADMIN') {
+            if(currentView==='admin_dashboard') renderAdminDash(main);
+            if(currentView==='admin_protocols') renderAdminTable(main, 'protocols');
+            if(currentView==='admin_events') renderAdminTable(main, 'communityEvents');
+        } else {
+            renderBusinessDash(main);
+        }
+    }
+
+    // --- CITIZEN VIEWS ---
+    function renderCitizenHome(el) {
+        const user = AppDB.get('users', currentUser.id);
+        const nextEvents = AppDB.get('communityEvents').filter(e=>e.status==='approved').slice(0,2);
+        
+        el.innerHTML = `
+        <div class="grid-2">
+            <!-- Mapa Card -->
+            <div class="card" style="grid-column:1/-1; padding:0; overflow:hidden;">
+                <div style="padding:1.5rem; display:flex; justify-content:space-between; align-items:center;">
+                    <h2 style="margin:0;">Mapa da Comunidade</h2>
+                    <button class="button ghost text-sm" data-action="toggle-ar">📷 Realidade Aumentada</button>
+                </div>
+                <div id="map-container">
+                    <div id="mapa"></div>
+                    <div class="map-toggles">
+                        <label><input type="checkbox" onchange="toggleLayer('zeladoria', this.checked)" checked> 🚧 Obras</label>
+                        <label><input type="checkbox" onchange="toggleLayer('eventos', this.checked)" checked> 🎉 Eventos</label>
+                    </div>
+                </div>
+                <div style="padding:1rem; display:flex; gap:10px; background:#f9fafb;">
+                    <button class="button primary" style="flex:1" data-action="check-in">📍 Fazer Check-in</button>
+                    <button class="button ghost" style="flex:1" data-action="sim-gps">📡 GPS (Demo)</button>
+                </div>
+            </div>
+
+            <!-- Perfil / Pontos -->
+            <div class="card" style="background: linear-gradient(135deg, #00ACC1 0%, #00838F 100%); color:white;">
+                <div style="display:flex; justify-content:space-between; align-items:start;">
+                    <div>
+                        <p style="opacity:0.9; font-size:0.9rem;">Saldo de Moedas Sociais</p>
+                        <h1 style="font-size:3rem; line-height:1;">${user.points}</h1>
+                        <span style="background:rgba(255,255,255,0.2); padding:4px 10px; border-radius:20px; font-size:0.8rem;">${user.rank}</span>
+                    </div>
+                    <div style="font-size:3rem; opacity:0.3;">🏆</div>
+                </div>
+                <button class="button accent button-full" style="margin-top:20px;" data-view="rewards">Trocar por Benefícios</button>
+            </div>
+
+            <!-- Próximos Eventos -->
+            <div class="card">
+                <h2>Agenda Cultural</h2>
+                ${nextEvents.length ? nextEvents.map(e => `
+                    <div style="display:flex; gap:10px; margin-bottom:15px; cursor:pointer; border-bottom:1px solid #eee; padding-bottom:10px;" data-action="open-event" data-id="${e.id}">
+                        <div style="background:#eee; width:50px; height:50px; border-radius:8px; display:flex; align-items:center; justify-content:center; font-weight:bold; color:var(--text-sec); font-size:0.8rem; flex-shrink:0;">
+                            ${new Date(e.date).getDate()}/${new Date(e.date).getMonth()+1}
+                        </div>
+                        <div>
+                            <h4 style="margin:0;">${e.title}</h4>
+                            <p class="text-sm text-sec">${e.location}</p>
+                        </div>
+                    </div>
+                `).join('') : '<p class="text-sm">Nenhum evento aprovado no momento.</p>'}
+                <button class="button ghost button-full" data-view="events">Ver Todos</button>
+            </div>
+        </div>`;
+        
+        // Timeout para garantir que o DOM existe antes de iniciar o Leaflet
+        setTimeout(initMap, 100);
+    }
+
+    function renderEventsList(el) {
+        const events = AppDB.get('communityEvents').filter(e=>e.status==='approved');
+        el.innerHTML = `
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                <h2>Eventos da Comunidade</h2>
+                <button class="button primary" data-action="create-event">+ Sugerir</button>
+            </div>
+            <div class="grid-2">
+                ${events.map(e => `
+                <div class="card" style="padding:0; overflow:hidden; cursor:pointer; transition:transform 0.2s;" data-action="open-event" data-id="${e.id}">
+                    <div style="height:140px; background: #eee url('${e.image || 'https://via.placeholder.com/400x200?text=Evento'}') center/cover;"></div>
+                    <div style="padding:1.2rem;">
+                        <h3 style="color:var(--ciano);">${e.title}</h3>
+                        <p class="text-sm" style="margin-top:5px;">📅 ${new Date(e.date).toLocaleDateString()} • 📍 ${e.location}</p>
+                    </div>
+                </div>
+                `).join('')}
+            </div>
+            ${events.length===0 ? '<div class="card"><p>Nenhum evento agendado.</p></div>' : ''}
+        `;
+    }
+
+    function renderRewardsList(el) {
+        const offers = AppDB.get('offers').filter(o=>o.status==='approved');
+        el.innerHTML = `
+            <div style="margin-bottom:1.5rem; text-align:center;">
+                <h2>Clube de Vantagens</h2>
+                <p class="text-sm">Use seus pontos para valorizar o comércio local!</p>
+            </div>
+            <div class="grid-2">
+                ${offers.map(o => `
+                <div class="card ${o.isFlash ? 'flash-card' : ''}" style="text-align:center; display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        ${o.isFlash ? '<span class="flash-tag">⚡ OFERTA RELÂMPAGO</span>' : ''}
+                        <h3 style="margin-bottom:5px;">${o.business}</h3>
+                        <p style="color:var(--text-sec); margin-bottom:15px; min-height:40px;">${o.desc}</p>
+                        <div style="font-size:2rem; color:var(--ciano); font-weight:800; margin-bottom:15px;">${o.pp_cost} <span style="font-size:1rem; color:var(--text-sec);">pts</span></div>
+                    </div>
+                    <button class="button ${o.isFlash ? 'accent' : 'primary'} button-full" data-action="redeem" data-id="${o.id}">
+                        ${o.isFlash ? 'Resgatar Agora!' : 'Resgatar Cupom'}
+                    </button>
+                </div>
+                `).join('')}
+            </div>
+        `;
+    }
+
+    function renderProtocolsList(el) {
+        const myProtocols = AppDB.get('protocols').filter(p => p.createdBy === currentUser.id);
+        el.innerHTML = `
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <h2>Meus Chamados</h2>
+                    <button class="button primary" data-action="open-report">Novo Chamado</button>
+                </div>
+                <table>
+                    <thead><tr><th>Data</th><th>Tipo</th><th>Status</th></tr></thead>
+                    <tbody>
+                        ${myProtocols.length ? myProtocols.map(p => `
+                        <tr>
+                            <td>${new Date(p.date).toLocaleDateString()}</td>
+                            <td><b>${p.type}</b><br><small class="text-sm">${p.desc}</small></td>
+                            <td><span class="badge ${getBadgeColor(p.status)}">${p.status}</span></td>
+                        </tr>
+                        `).join('') : '<tr><td colspan="3" style="text-align:center; padding:20px;">Você não tem solicitações abertas.</td></tr>'}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+
+    // --- ADMIN VIEWS ---
+    function renderAdminDash(el) {
+        const protocols = AppDB.get('protocols');
+        const pendingEvents = AppDB.get('communityEvents').filter(e=>e.status==='pending');
+        
+        el.innerHTML = `
+        <div class="grid-2">
+            <div class="card" style="border-left: 5px solid var(--warning);">
+                <h3>Pendências Zeladoria</h3>
+                <h1 style="font-size:2.5rem;">${protocols.filter(p=>p.status==='Análise').length}</h1>
+                <button class="button ghost text-sm" data-view="admin_protocols">Gerenciar</button>
+            </div>
+            <div class="card" style="border-left: 5px solid var(--ciano);">
+                <h3>Eventos Pendentes</h3>
+                <h1 style="font-size:2.5rem;">${pendingEvents.length}</h1>
+                <button class="button ghost text-sm" data-view="admin_events">Gerenciar</button>
+            </div>
+            <div class="card">
+                <h3>Impacto Gerado</h3>
+                <p>Pontos distribuídos: <b>${AppDB.get('users').reduce((a,b)=>a+(b.points||0),0)}</b></p>
+                <p>Obras Concluídas: <b>${protocols.filter(p=>p.status==='Concluído').length}</b></p>
+            </div>
+        </div>`;
+    }
+
+    function renderAdminTable(el, col) {
+        const items = AppDB.get(col);
+        const title = col === 'protocols' ? 'Gestão de Zeladoria' : 'Moderação de Eventos';
+        
+        el.innerHTML = `
+            <div class="card">
+                <h2>${title}</h2>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead><tr><th>Item/Data</th><th>Autor</th><th>Status</th><th>Ação</th></tr></thead>
+                        <tbody>
+                            ${items.map(i => `
+                            <tr>
+                                <td><b>${i.title || i.type}</b><br><small>${new Date(i.date).toLocaleDateString()}</small></td>
+                                <td>${i.createdBy}</td>
+                                <td><span class="badge ${getBadgeColor(i.status)}">${i.status}</span></td>
+                                <td><button class="button ghost text-sm" data-action="manage-item" data-col="${col}" data-id="${i.id}">Gerenciar</button></td>
+                            </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    }
+
+    // --- BUSINESS VIEW ---
+    function renderBusinessDash(el) {
+        const myOffers = AppDB.get('offers').filter(o => o.createdBy === currentUser.id);
+        el.innerHTML = `
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
+                    <h2>Minhas Ofertas</h2>
+                    <button class="button primary" data-action="add-offer">+ Criar Oferta</button>
+                </div>
+                ${myOffers.map(o => `
+                    <div style="border:1px solid #eee; padding:15px; border-radius:8px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center;">
+                        <div>
+                            <b>${o.desc}</b> (${o.pp_cost} pts)
+                            ${o.isFlash ? '<span class="badge bg-red">Flash</span>' : ''}
+                        </div>
+                        <span class="badge bg-green">Ativo</span>
+                    </div>
+                `).join('')}
+                <div style="margin-top:20px; background:#f9fafb; padding:15px; border-radius:8px;">
+                    <h4>Estatísticas Rápidas</h4>
+                    <p>Clientes atendidos hoje: <b>3</b></p>
+                    <p>Faturamento em Pontos: <b>60 pts</b></p>
+                </div>
+            </div>
+        `;
+    }
+
+    // =================================================================================
+    // 4. MODAL CONTENTS & ADMIN ACTIONS
+    // =================================================================================
+    
+    window.openAdminManager = (col, id) => {
+        const item = AppDB.get(col, id);
+        let actionButtons = '';
+
+        if(col === 'protocols') {
+            // Lógica de 3 Passos da Prefeitura
+            if(item.status === 'Análise') {
+                actionButtons = `
+                    <button type="submit" value="Em Andamento" class="button primary" style="flex:1">👷 Iniciar Obra</button>
+                    <button type="submit" value="Rejeitado" class="button danger" style="flex:1">❌ Rejeitar</button>
+                `;
+            } else if (item.status === 'Em Andamento') {
+                actionButtons = `
+                    <button type="submit" value="Concluído" class="button success button-full">✅ Finalizar e Bonificar Cidadão</button>
+                `;
+            } else {
+                actionButtons = `<p style="text-align:center; color:var(--text-sec);">Processo finalizado.</p>`;
+            }
+        } else {
+            // Eventos
+            if(item.status === 'pending') {
+                actionButtons = `
+                    <button type="submit" value="approved" class="button success" style="flex:1">Aprovar Evento</button>
+                    <button type="submit" value="rejected" class="button danger" style="flex:1">Rejeitar</button>
+                `;
+            } else {
+                actionButtons = `<p>Evento ${item.status}.</p>`;
+            }
+        }
+
+        showModal('Gerenciar Solicitação', `
+            <div style="background:#f7fafc; padding:15px; border-radius:8px; margin-bottom:20px;">
+                <p><b>ID:</b> ${item.id}</p>
+                <p><b>Autor:</b> ${item.createdBy}</p>
+                <p><b>Detalhe:</b> ${item.desc || item.title}</p>
+                <hr style="margin:10px 0; border:0; border-top:1px solid #ddd;">
+                <p><b>Status Atual:</b> <span class="badge ${getBadgeColor(item.status)}">${item.status}</span></p>
+            </div>
+            <form id="admin-action-form" style="display:flex; gap:10px; flex-wrap:wrap;">
+                <input type="hidden" id="adm-col" value="${col}">
+                <input type="hidden" id="adm-id" value="${id}">
+                ${actionButtons}
+            </form>
+        `);
+    };
+
+    window.openReportModal = () => {
+        showModal('Abrir Chamado', `
+            <form id="report-form">
+                <label>Tipo de Problema</label>
+                <select id="rep-type">
+                    <option>Iluminação Pública</option>
+                    <option>Buraco na Via</option>
+                    <option>Limpeza / Lixo</option>
+                    <option>Jardinagem</option>
+                </select>
+                <label>Descrição Detalhada</label>
+                <textarea id="rep-desc" rows="3" placeholder="Onde e o que aconteceu?" required></textarea>
+                <button class="button primary button-full">Enviar Relatório</button>
+            </form>
+        `);
+    };
+
+    window.openCreateEventModal = () => {
+        showModal('Sugerir Evento', `
+            <form id="event-form">
+                <label>Título do Evento</label>
+                <input id="evt-title" required placeholder="Ex: Feira de Trocas">
+                <div class="grid-2" style="gap:10px;">
+                    <div><label>Data</label><input type="date" id="evt-date" required></div>
+                    <div><label>Local</label><select id="evt-loc"><option>Coreto</option><option>Gramado</option><option>Quadra</option></select></div>
+                </div>
+                <label>Descrição</label>
+                <textarea id="evt-desc" required></textarea>
+                <label>Imagem (Capa)</label>
+                <input type="file" accept="image/*" onchange="handleImageUpload(this)">
+                <input type="hidden" id="evt-img-hidden">
+                <button class="button primary button-full">Enviar para Aprovação</button>
+            </form>
+        `);
+    };
+
+    window.openAddOfferModal = () => {
+        showModal('Nova Oferta', `
+            <form id="offer-form">
+                <label>Descrição da Oferta</label>
+                <input id="off-desc" placeholder="Ex: 1 Café Expresso" required>
+                <label>Custo em Pontos</label>
+                <input type="number" id="off-cost" placeholder="Ex: 20" required>
+                <button class="button primary button-full">Publicar Oferta</button>
+            </form>
+        `);
+    };
+
+    window.showEventDetails = (id) => {
+        const e = AppDB.get('communityEvents', id);
+        showModal(e.title, `
+            <img src="${e.image || 'https://via.placeholder.com/500x250?text=Evento+Comunitario'}" style="width:100%; border-radius:8px; margin-bottom:15px; max-height:200px; object-fit:cover;">
+            <p style="font-size:1rem; margin-bottom:10px;">${e.desc}</p>
+            <div style="background:#f0f9ff; padding:10px; border-radius:8px; color:#005580;">
+                📅 <b>Data:</b> ${new Date(e.date).toLocaleDateString()}<br>
+                📍 <b>Local:</b> ${e.location}
+            </div>
+            <br>
+            <button class="button primary button-full" data-action="close-modal">Entendi</button>
+        `);
+    };
+
+    window.showModal = (title, html) => {
+        document.getElementById('modal-content-area').innerHTML = `<h2 style="margin-top:0;">${title}</h2>${html}`;
+        document.getElementById('modal').classList.remove('hidden');
+    };
+
+    // =================================================================================
+    // 5. MAP & UTILS
+    // =================================================================================
+    
+    // Inicia o mapa de forma robusta
+    window.initMap = () => {
+        const mapEl = document.getElementById('mapa');
+        if (!mapEl) return;
+
+        // Limpa instância anterior se existir para evitar erro "Map already initialized"
+        if (mapInstance) {
+            mapInstance.remove();
+            mapInstance = null;
+        }
+
+        try {
+            // Coordenadas fictícias centrais de uma praça
+            mapInstance = L.map('mapa').setView([-18.9104, -48.2757], 17);
+            
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; CartoDB'
+            }).addTo(mapInstance);
+
+            // Layers
+            mapLayerGroups = {
+                zeladoria: L.layerGroup().addTo(mapInstance),
+                eventos: L.layerGroup().addTo(mapInstance)
+            };
+
+            // Popula Layers com dados reais do DB
+            const protocols = AppDB.get('protocols').filter(p => p.status !== 'Concluído' && p.status !== 'Rejeitado');
+            protocols.forEach(p => {
+                // Randomiza levemente a posição para demo
+                const lat = -18.9104 + (Math.random() - 0.5) * 0.002;
+                const lng = -48.2757 + (Math.random() - 0.5) * 0.002;
+                
+                const iconHtml = `<div style="background:#E53E3E; width:12px; height:12px; border-radius:50%; border:2px solid white; box-shadow:0 2px 4px rgba(0,0,0,0.3);"></div>`;
+                const customIcon = L.divIcon({ html: iconHtml, className: 'custom-pin' });
+
+                L.marker([lat, lng], { icon: customIcon })
+                 .bindPopup(`<b>${p.type}</b><br>${p.status}`)
+                 .addTo(mapLayerGroups.zeladoria);
+            });
+
+            const events = AppDB.get('communityEvents').filter(e => e.status === 'approved');
+            events.forEach(e => {
+                L.circleMarker([-18.9104, -48.2757], { radius: 10, color: '#FF8A25', fillColor: '#FFD54F', fillOpacity: 0.8 })
+                 .bindPopup(`<b>${e.title}</b><br>${e.location}`)
+                 .addTo(mapLayerGroups.eventos);
+            });
+
+            // Hack para forçar renderização correta dentro de containers flex/grid
+            setTimeout(() => mapInstance.invalidateSize(), 200);
+
+        } catch (e) { console.error("Erro ao carregar mapa", e); }
+    };
+
+    window.toggleLayer = (layerName, isChecked) => {
+        if(isChecked) mapInstance.addLayer(mapLayerGroups[layerName]);
+        else mapInstance.removeLayer(mapLayerGroups[layerName]);
+    };
+
+    window.toggleAR = (show) => {
+        const el = document.getElementById('ar-view');
+        el.style.display = show ? 'block' : 'none';
+    };
+
+    // Gamification Demo
+    window.simGPS = () => {
+        showToast('Buscando oportunidades próximas...');
+        setTimeout(() => {
+            document.getElementById('push').classList.add('active');
+        }, 2000);
+    };
+
+    // Ação do Push Notification
+    document.getElementById('push').onclick = function() {
+        this.classList.remove('active');
+        // Cria oferta relâmpago se não existir
+        if(!AppDB.get('offers').find(o=>o.isFlash)) {
+            AppDB.add('offers', {
+                business: 'Café da Praça',
+                desc: 'Café Grátis (Flash)',
+                pp_cost: 5,
+                status: 'approved',
+                createdBy: 'cafe',
+                isFlash: true
+            });
+        }
+        if(currentUser) navigateTo('rewards');
+    };
+
+    window.getBadgeColor = (s) => {
+        const map = { 'approved': 'bg-green', 'Concluído': 'bg-green', 'Rejeitado': 'bg-red', 'Análise': 'bg-orange', 'pending': 'bg-orange', 'Em Andamento': 'bg-blue' };
+        return map[s] || 'bg-gray';
+    };
+
+    window.showToast = (msg) => {
+        const t = document.getElementById('toast');
+        t.innerText = msg;
+        t.classList.add('visible');
+        setTimeout(() => t.classList.remove('visible'), 3500);
+    };
+
+    }); // End DOM Content Loaded
+    </script>
+</body>
+</html>
